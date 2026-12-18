@@ -435,16 +435,20 @@ void showCutList() {
                         "Remplissez tous les champs");
                     return;
                 }
-            }
+double totalWithWaste = total * 1.10;
 
-            output.setText(
-                (arabic ? "مجموع القطع: " :
-                "Nombre total de pièces : ") + count +
-                "\n" +
-                (arabic ? "المساحة الإجمالية: " :
-                "Surface totale : ") +
-                String.format("%.3f m²", total)
-            );
+output.setText(
+    (arabic ? "مجموع القطع: " : "Nombre total de pièces : ") + count +
+    "\n" +
+    (arabic ? "المساحة بدون هدر: " : "Surface sans perte : ") +
+    String.format("%.3f m²", total) +
+    "\n" +
+    (arabic ? "هدر 10%: " : "Perte 10% : ") +
+    String.format("%.3f m²", total * 0.10) +
+    "\n" +
+    (arabic ? "المساحة مع الهدر: " : "Surface avec perte : ") +
+    String.format("%.3f m²", totalWithWaste)
+);
         }
     ));
 
