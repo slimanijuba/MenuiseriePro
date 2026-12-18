@@ -108,6 +108,10 @@ public class MainActivity extends Activity {
             () -> Toast.makeText(this, "Bientôt",
                 Toast.LENGTH_SHORT).show()
         ));
+layout.addView(button(
+    arabic ? "التقطيع الأولي" : "Découpe primaire",
+    () -> showPrimaryCut()
+));
     }
 
     void showCalculator() {
@@ -262,4 +266,101 @@ public class MainActivity extends Activity {
                 "Note : estimation par surface, pas un plan de découpe optimisé.")
         );
     }
+void showPrimaryCut() {
+    prepare(arabic ? "التقطيع الأولي" : "Découpe primaire");
+
+    layout.addView(text("366 × 183 cm", 24));
+    layout.addView(text(
+        arabic ? "عرض الجزء ثابت: 183 سم" :
+        "Largeur fixe : 183 cm", 18));
+
+    layout.addView(text(
+        arabic ? "سماكة المنشار: 3 ملم" :
+        "Lame de scie : 3 mm", 18));
+
+    LinearLayout lengths = new LinearLayout(this);
+    lengths.setOrientation(1);
+    layout.addView(lengths);
+
+    ArrayList<EditText> inputs = new ArrayList<>();
+
+    Runnable addLength = () -> {
+        EditText e = field(
+            arabic ? "طول الجزء بالسم" :
+            "Longueur en cm", true);
+        lengths.addView(e);
+        inputs.add(e);
+    };
+
+    addLength.run();
+
+    layout.addView(button(
+        arabic ? "+ إضافة جزء" : "+ Ajouter une section",
+        addLength
+    ));
+
+    TextView output = text("", 19);
+
+    layout.addView(button(
+        arabic ? "احسب التقطيع" : "Calculer la découpe",
+        () -> {
+            double sum = 0;
+            int n = 0;
+
+            for (EditText e : inputs) {
+                String s = e.getText().toString().trim();
+                if (s.isEmpty()) continue;
+
+                double v;
+                try {
+                    v = Double.parseDouble(s.replace(',', '.'));
+                } catch (Exception ex) {
+                    output.setText("Valeur invalide");
+                    return;
+                }
+
+                if (v <= 0) {
+                    output.setText("Longueur invalide");
+                    return;
+                }
+
+                sum += v;
+                n++;
+            }
+
+            if (n == 0) {
+                output.setText("Ajoutez une longueur");
+                return;
+            }
+
+            double loss = (n - 1) * 0.3;
+            double remaining = 366 - sum - loss;
+
+            if (remaining < 0) {
+                output.setText(arabic ?
+                    "الأطوال لا تناسب اللوح." :
+                    "Les longueurs dépassent le panneau.");
+                return;
+            }
+
+            output.setText(
+                (arabic ? "عدد الأجزاء: " :
+                "Nombre de sections : ") + n +
+                "\n" +
+                (arabic ? "مجموع الأطوال: " :
+                "Longueur totale : ") +
+                String.format("%.1f cm\n", sum) +
+                (arabic ? "خسارة المنشار: " :
+                "Perte de scie : ") +
+                String.format("%.1f cm\n", loss) +
+                (arabic ? "الباقي: " :
+                "Reste : ") +
+                String.format("%.1f cm", remaining) +
+                "\n183 cm largeur fixe"
+            );
+        }
+    ));
+
+    layout.addView(output);
+}
 }
