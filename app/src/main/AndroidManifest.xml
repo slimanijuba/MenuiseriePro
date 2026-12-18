@@ -1,8 +1,14 @@
+
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:label="Menuiserie Pro"
         android:allowBackup="true">
+
+        <activity
+            android:name=".KitchenDesignerActivity"
+            android:exported="false" />
 
         <activity
             android:name=".MainActivity"
@@ -14,5 +20,6 @@
             </intent-filter>
 
         </activity>
+
     </application>
 </manifest>
