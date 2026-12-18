@@ -8,20 +8,30 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
 
-    boolean arabic = false;
-    LinearLayout layout, rows;
-    EditText boardL, boardW, price, waste;
-    TextView result;
-    ArrayList<EditText[]> pieces = new ArrayList<>();
+    LinearLayout layout;
+    ArrayList<Piece> pieces = new ArrayList<>();
+    ArrayList<Double> cutLengths = new ArrayList<>();
+    boolean isArabic = true;
 
-    int green = Color.rgb(35, 90, 65);
+    static class Piece {
+        double length;
+        double width;
+        int quantity;
+
+        Piece(double length, double width, int quantity) {
+            this.length = length;
+            this.width = width;
+            this.quantity = quantity;
+        }
+    }
 
     @Override
-    public void onCreate(Bundle b) {
-        super.onCreate(b);
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
         showHome();
     }
 
@@ -36,9 +46,9 @@ public class MainActivity extends Activity {
 
     EditText field(String hint, boolean decimal) {
         EditText e = new EditText(this);
-        e.setSingleLine(true);
         e.setHint(hint);
         e.setTextSize(16);
+        e.setSingleLine(true);
         e.setInputType(decimal ? 8194 : 2);
         return e;
     }
@@ -46,22 +56,29 @@ public class MainActivity extends Activity {
     Button button(String value, Runnable action) {
         Button b = new Button(this);
         b.setText(value);
+        b.setTextSize(16);
         b.setOnClickListener(v -> action.run());
         return b;
+    }
+
+    double number(EditText e) {
+        String value = e.getText().toString().trim().replace(",", ".");
+        if (value.isEmpty()) return 0;
+        return Double.parseDouble(value);
     }
 
     void prepare(String title) {
         ScrollView scroll = new ScrollView(this);
         layout = new LinearLayout(this);
-        layout.setOrientation(1);
-        layout.setPadding(18, 20, 18, 20);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(16, 16, 16, 16);
         layout.setBackgroundColor(Color.WHITE);
-        layout.setLayoutDirection(
-            arabic ? View.LAYOUT_DIRECTION_RTL :
-            View.LAYOUT_DIRECTION_LTR
-        );
 
-        layout.addView(text(title, 27));
+        TextView heading = text(title, 24);
+        heading.setGravity(Gravity.CENTER);
+        heading.setTextColor(Color.rgb(25, 90, 60));
+        layout.addView(heading);
+
         scroll.addView(layout);
         setContentView(scroll);
     }
@@ -70,388 +87,363 @@ public class MainActivity extends Activity {
         prepare("Menuiserie Pro");
 
         layout.addView(button(
-            arabic ? "Français" : "العربية",
-            () -> {
-                arabic = !arabic;
-                showHome();
-            }
+                isArabic ? "Français" : "العربية",
+                () -> {
+                    isArabic = !isArabic;
+                    showHome();
+                }
         ));
 
-        layout.addView(button(
-            arabic ? "إدارة الزبائن" : "Gestion des clients",
-            () -> Toast.makeText(this,
-                arabic ? "قريباً" : "Bientôt",
-                Toast.LENGTH_SHORT).show()
-        ));
+        layout.addView(text(
+                isArabic ? "تطبيق تسيير ورشة النجارة" :
+                "Application de gestion de menuiserie", 18));
 
         layout.addView(button(
-            arabic ? "حساب ألواح MDF" : "Calcul MDF",
-            () -> showCalculator()
-        ));
+                isArabic ? "حساب MDF" : "Calcul MDF",
+                () -> showCalculator()));
 
         layout.addView(button(
-            arabic ? "قائمة التقطيع" : "Liste de débit",
-            () -> showCutList()
-        ));
+                isArabic ? "قائمة القطع" : "Liste de débit",
+                () -> showCutList()));
 
         layout.addView(button(
-            arabic ? "الفواتير وعروض الأسعار" :
-            "Devis et factures",
-            () -> Toast.makeText(this, "Bientôt",
-                Toast.LENGTH_SHORT).show()
-        ));
+                isArabic ? "الفواتير وعروض الأسعار" : "Devis et factures",
+                () -> showInvoice()));
 
         layout.addView(button(
-            arabic ? "حساب الأرباح" :
-            "Calcul des bénéfices",
-            () -> Toast.makeText(this, "Bientôt",
-                Toast.LENGTH_SHORT).show()
-        ));
-layout.addView(button(
-    arabic ? "التقطيع الأولي" : "Découpe primaire",
-    () -> showPrimaryCut()
-));
+                isArabic ? "القطع الأولي للألواح" : "Découpe primaire",
+                () -> showPrimaryCut()));
+
+        layout.addView(button(
+                isArabic ? "إدارة الزبائن" : "Gestion des clients",
+                () -> Toast.makeText(this,
+                        isArabic ? "قريباً" : "Bientôt",
+                        Toast.LENGTH_SHORT).show()));
+
+        layout.addView(button(
+                isArabic ? "حساب الأرباح" : "Calcul des bénéfices",
+                () -> Toast.makeText(this,
+                        isArabic ? "قريباً" : "Bientôt",
+                        Toast.LENGTH_SHORT).show()));
     }
 
     void showCalculator() {
         pieces.clear();
+        prepare("Calcul MDF");
 
-        prepare(arabic ? "حساب ألواح MDF" : "Calcul MDF");
+        layout.addView(button("Retour", () -> showHome()));
 
-        layout.addView(button(
-            arabic ? "العودة" : "Retour",
-            () -> showHome()
-        ));
+        layout.addView(text("Dimensions du panneau MDF (cm)", 18));
 
-        layout.addView(text(
-            arabic ? "أبعاد اللوح (سم)" :
-            "Dimensions du panneau (cm)", 19));
+        EditText boardLength = field("Longueur : 366 cm", true);
+        boardLength.setText("366");
+        layout.addView(boardLength);
 
-        boardL = field("Longueur / الطول", true);
-        boardL.setText("280");
-        layout.addView(boardL);
+        EditText boardWidth = field("Largeur : 183 cm", true);
+        boardWidth.setText("183");
+        layout.addView(boardWidth);
 
-        boardW = field("Largeur / العرض", true);
-        boardW.setText("207");
-        layout.addView(boardW);
+        EditText boardPrice = field("Prix d'un panneau (DA)", true);
+        layout.addView(boardPrice);
 
-        layout.addView(text(
-            arabic ? "سعر اللوح بالدينار" :
-            "Prix du panneau en DA", 18));
-
-        price = field("Prix / السعر", true);
-        price.setText("0");
-        layout.addView(price);
-
-        layout.addView(text(
-            arabic ? "نسبة الهدر (%)" :
-            "Pourcentage de perte (%)", 18));
-
-        waste = field("10", true);
+        EditText waste = field("Pourcentage de perte (%)", true);
         waste.setText("10");
         layout.addView(waste);
 
-        layout.addView(text(
-            arabic ? "القطع المطلوبة (سم)" :
-            "Pièces à découper (cm)", 20));
+        layout.addView(text("Ajouter les pièces à découper", 18));
 
-        rows = new LinearLayout(this);
-        rows.setOrientation(1);
-        layout.addView(rows);
+        EditText pieceLength = field("Longueur de la pièce (cm)", true);
+        EditText pieceWidth = field("Largeur de la pièce (cm)", true);
+        EditText quantity = field("Quantité", false);
 
-        addPiece();
+        layout.addView(pieceLength);
+        layout.addView(pieceWidth);
+        layout.addView(quantity);
 
-        layout.addView(button(
-            arabic ? "+ إضافة قطعة" : "+ Ajouter une pièce",
-            () -> addPiece()
-        ));
+        TextView pieceList = text("Aucune pièce ajoutée", 16);
+        layout.addView(button("Ajouter la pièce", () -> {
+            try {
+                double l = number(pieceLength);
+                double w = number(pieceWidth);
+                int q = Integer.parseInt(quantity.getText().toString().trim());
 
-        layout.addView(button(
-            arabic ? "احسب النتيجة" : "Calculer",
-            () -> calculate()
-        ));
+                if (l <= 0 || w <= 0 || q <= 0) {
+                    pieceList.setText("Valeurs invalides");
+                    return;
+                }
 
-        result = text("", 19);
+                pieces.add(new Piece(l, w, q));
+                pieceList.setText(pieceList.getText().toString().equals("Aucune pièce ajoutée")
+                        ? ""
+                        : pieceList.getText().toString());
+
+                pieceList.append("\n" + l + " x " + w + " cm  - Quantité : " + q);
+
+                pieceLength.setText("");
+                pieceWidth.setText("");
+                quantity.setText("");
+
+            } catch (Exception e) {
+                pieceList.setText("Remplissez correctement les dimensions et la quantité.");
+            }
+        }));
+
+        layout.addView(pieceList);
+
+        TextView result = text("", 18);
+        layout.addView(button("Calculer le nombre de panneaux", () -> {
+            try {
+                double bl = number(boardLength);
+                double bw = number(boardWidth);
+                double price = number(boardPrice);
+                double loss = number(waste);
+
+                if (bl <= 0 || bw <= 0 || pieces.isEmpty()
+                        || price < 0 || loss < 0) {
+                    result.setText("Vérifiez les valeurs et ajoutez au moins une pièce.");
+                    return;
+                }
+
+                double totalArea = 0;
+
+                for (Piece p : pieces) {
+                    totalArea += p.length * p.width * p.quantity;
+                }
+
+                double areaWithWaste = totalArea * (1 + loss / 100);
+                double boardArea = bl * bw;
+
+                int boardCount = (int) Math.ceil(areaWithWaste / boardArea);
+                double totalCost = boardCount * price;
+
+                result.setText(
+                        "Surface des pièces : " +
+                        String.format(Locale.US, "%.2f", totalArea / 10000) + " m²\n" +
+                        "Surface avec pertes : " +
+                        String.format(Locale.US, "%.2f", areaWithWaste / 10000) + " m²\n" +
+                        "Nombre de panneaux estimé : " + boardCount + "\n" +
+                        "Prix total estimé : " +
+                        String.format(Locale.US, "%.2f", totalCost) + " DA\n\n" +
+                        "Calcul basé sur la surface, sans optimisation du placement des pièces."
+                );
+
+            } catch (Exception e) {
+                result.setText("Erreur : vérifiez les valeurs saisies.");
+            }
+        }));
+
         layout.addView(result);
     }
 
     void addPiece() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-
-        EditText l = field(
-            arabic ? "الطول (سم)" : "Longueur (cm)", true);
-
-        EditText w = field(
-            arabic ? "العرض (سم)" : "Largeur (cm)", true);
-
-        EditText q = field(
-            arabic ? "الكمية" : "Quantité", false);
-
-        row.addView(l);
-        row.addView(w);
-        row.addView(q);
-
-        rows.addView(row);
-        pieces.add(new EditText[]{l, w, q});
-    }
-
-    double number(EditText e) {
-        try {
-            return Double.parseDouble(
-                e.getText().toString().replace(',', '.')
-            );
-        } catch (Exception ex) {
-            return 0;
-        }
+        // Réservé à l'ajout futur de pièces.
     }
 
     void calculate() {
-        double bl = number(boardL);
-        double bw = number(boardW);
-        double p = number(price);
-        double loss = number(waste);
-
-        if (bl <= 0 || bw <= 0 || loss < 0 ||
-            loss >= 100 || p < 0) {
-            result.setText(arabic ?
-                "تحقق من أبعاد اللوح والسعر والهدر." :
-                "Vérifiez les dimensions, le prix et les pertes.");
-            return;
-        }
-
-        double total = 0;
-
-        for (EditText[] piece : pieces) {
-            double l = number(piece[0]);
-            double w = number(piece[1]);
-            double q = number(piece[2]);
-
-            if (l <= 0 || w <= 0 || q <= 0 ||
-                q != Math.floor(q)) {
-                result.setText(arabic ?
-                    "أدخل قياسات وكمية صحيحة لكل قطعة." :
-                    "Entrez des dimensions et quantités valides.");
-                return;
-            }
-
-            total += l * w * q;
-        }
-
-        double boardArea = bl * bw;
-        double area = total / 10000.0;
-        double needed = area * (1 + loss / 100.0);
-        int count = (int)Math.ceil(needed /
-            (boardArea / 10000.0));
-
-        double cost = count * p;
-
-        result.setText(
-            (arabic ? "النتيجة:\n" : "Résultat :\n") +
-            (arabic ? "المساحة الصافية: " :
-                "Surface nette : ") +
-            String.format("%.2f m²\n", area) +
-            (arabic ? "مع الهدر: " :
-                "Avec pertes : ") +
-            String.format("%.2f m²\n", needed) +
-            (arabic ? "عدد الألواح التقديري: " :
-                "Nombre estimé de panneaux : ") +
-            count + "\n" +
-            (arabic ? "التكلفة: " : "Coût : ") +
-            String.format("%.2f DA", cost) +
-            "\n\n" +
-            (arabic ?
-                "ملاحظة: تقدير حسب المساحة، وليس مخطط تقطيع فعلياً." :
-                "Note : estimation par surface, pas un plan de découpe optimisé.")
-        );
+        // Réservé aux calculs futurs.
     }
-void showPrimaryCut() {
-    prepare(arabic ? "التقطيع الأولي" : "Découpe primaire");
 
-    layout.addView(text("366 × 183 cm", 24));
-    layout.addView(text(
-        arabic ? "عرض الجزء ثابت: 183 سم" :
-        "Largeur fixe : 183 cm", 18));
+    void showInvoice() {
+        prepare("Devis et factures");
 
-    layout.addView(text(
-        arabic ? "سماكة المنشار: 3 ملم" :
-        "Lame de scie : 3 mm", 18));
+        layout.addView(button("Retour", () -> showHome()));
 
-    LinearLayout lengths = new LinearLayout(this);
-    lengths.setOrientation(1);
-    layout.addView(lengths);
+        layout.addView(text("FACTURE", 22));
 
-    ArrayList<EditText> inputs = new ArrayList<>();
+        EditText client = field("Nom du client", false);
+        EditText phone = field("Téléphone", false);
+        EditText designation = field("Désignation", false);
+        EditText quantity = field("Quantité", true);
+        EditText price = field("Prix unitaire (DA)", true);
+        EditText paid = field("Montant payé (DA)", true);
 
-    Runnable addLength = () -> {
-        EditText e = field(
-            arabic ? "طول الجزء بالسم" :
-            "Longueur en cm", true);
-        lengths.addView(e);
-        inputs.add(e);
-    };
+        layout.addView(client);
+        layout.addView(phone);
+        layout.addView(designation);
+        layout.addView(quantity);
+        layout.addView(price);
+        layout.addView(paid);
 
-    addLength.run();
+        TextView result = text("", 18);
 
-    layout.addView(button(
-        arabic ? "+ إضافة جزء" : "+ Ajouter une section",
-        addLength
-    ));
+        layout.addView(button("Calculer la facture", () -> {
+            try {
+                double q = number(quantity);
+                double p = number(price);
+                double payment = number(paid);
 
-    TextView output = text("", 19);
-
-    layout.addView(button(
-        arabic ? "احسب التقطيع" : "Calculer la découpe",
-        () -> {
-            double sum = 0;
-            int n = 0;
-
-            for (EditText e : inputs) {
-                String s = e.getText().toString().trim();
-                if (s.isEmpty()) continue;
-
-                double v;
-                try {
-                    v = Double.parseDouble(s.replace(',', '.'));
-                } catch (Exception ex) {
-                    output.setText("Valeur invalide");
+                if (q <= 0 || p < 0 || payment < 0) {
+                    result.setText("Valeurs invalides. Vérifiez les champs.");
                     return;
                 }
 
-                if (v <= 0) {
-                    output.setText("Longueur invalide");
-                    return;
-                }
+                double total = q * p;
+                double remaining = total - payment;
 
-                sum += v;
-                n++;
+                result.setText(
+                        "FACTURE\n\n" +
+                        "Client : " + client.getText().toString() + "\n" +
+                        "Téléphone : " + phone.getText().toString() + "\n" +
+                        "Désignation : " + designation.getText().toString() + "\n" +
+                        "Quantité : " + q + "\n" +
+                        "Prix unitaire : " + p + " DA\n" +
+                        "TOTAL : " + String.format(Locale.US, "%.2f", total) + " DA\n" +
+                        "Montant payé : " + String.format(Locale.US, "%.2f", payment) + " DA\n" +
+                        "Reste à payer : " + String.format(Locale.US, "%.2f", remaining) + " DA"
+                );
+
+            } catch (Exception e) {
+                result.setText("Remplissez correctement les champs.");
             }
+        }));
 
-            if (n == 0) {
-                output.setText("Ajoutez une longueur");
+        layout.addView(result);
+    }
+
+    void showPrimaryCut() {
+        cutLengths.clear();
+        prepare("Découpe primaire");
+
+        layout.addView(button("Retour", () -> showHome()));
+
+        layout.addView(text("Panneau MDF : 366 x 183 cm", 18));
+        layout.addView(text("Largeur fixe : 183 cm", 16));
+        layout.addView(text("Perte de scie : 0,3 cm par coupe", 16));
+
+        EditText length = field("Longueur à couper (cm)", true);
+        layout.addView(length);
+
+        TextView list = text("Longueurs à couper :", 16);
+        layout.addView(list);
+
+        layout.addView(button("Ajouter une longueur", () -> {
+            try {
+                double value = number(length);
+
+                if (value <= 0 || value > 366) {
+                    list.setText("La longueur doit être entre 0 et 366 cm.");
+                    return;
+                }
+
+                cutLengths.add(value);
+                list.setText("Longueurs à couper :");
+
+                for (double item : cutLengths) {
+                    list.append("\n" + item + " cm");
+                }
+
+                length.setText("");
+
+            } catch (Exception e) {
+                list.setText("Entrez une longueur valide.");
+            }
+        }));
+
+        TextView result = text("", 18);
+
+        layout.addView(button("Calculer la découpe", () -> {
+            if (cutLengths.isEmpty()) {
+                result.setText("Ajoutez au moins une longueur.");
                 return;
             }
 
-            double loss = (n - 1) * 0.3;
-            double remaining = 366 - sum - loss;
+            double total = 0;
+
+            for (double item : cutLengths) {
+                total += item;
+            }
+
+            double sawLoss = (cutLengths.size() - 1) * 0.3;
+            double remaining = 366 - total - sawLoss;
 
             if (remaining < 0) {
-                output.setText(arabic ?
-                    "الأطوال لا تناسب اللوح." :
-                    "Les longueurs dépassent le panneau.");
+                result.setText("Les longueurs dépassent la longueur du panneau.");
                 return;
             }
 
-            output.setText(
-                (arabic ? "عدد الأجزاء: " :
-                "Nombre de sections : ") + n +
-                "\n" +
-                (arabic ? "مجموع الأطوال: " :
-                "Longueur totale : ") +
-                String.format("%.1f cm\n", sum) +
-                (arabic ? "خسارة المنشار: " :
-                "Perte de scie : ") +
-                String.format("%.1f cm\n", loss) +
-                (arabic ? "الباقي: " :
-                "Reste : ") +
-                String.format("%.1f cm", remaining) +
-                "\n183 cm largeur fixe"
+            result.setText(
+                    "Longueur totale : " + String.format(Locale.US, "%.2f", total) + " cm\n" +
+                    "Perte de scie : " + String.format(Locale.US, "%.2f", sawLoss) + " cm\n" +
+                    "Reste : " + String.format(Locale.US, "%.2f", remaining) + " cm"
             );
-        }
-    ));
+        }));
 
-    layout.addView(output);
-}
-void showCutList() {
-    prepare(arabic ? "قائمة التقطيع" : "Liste de débit");
+        layout.addView(result);
+    }
 
-    layout.addView(button(
-        arabic ? "العودة" : "Retour",
-        () -> showHome()
-    ));
+    void showCutList() {
+        prepare("Liste de débit");
 
-    layout.addView(text(
-        arabic ? "أبعاد القطع بالسنتيمتر" :
-        "Dimensions des pièces en cm", 20));
+        layout.addView(button("Retour", () -> showHome()));
 
-    LinearLayout list = new LinearLayout(this);
-    list.setOrientation(1);
-    layout.addView(list);
+        EditText length = field("Longueur (cm)", true);
+        EditText width = field("Largeur (cm)", true);
+        EditText quantity = field("Quantité", false);
 
-    ArrayList<EditText[]> items = new ArrayList<>();
+        layout.addView(length);
+        layout.addView(width);
+        layout.addView(quantity);
 
-    Runnable addPiece = () -> {
-        EditText length = field(
-            arabic ? "الطول cm" : "Longueur cm", true);
-        EditText width = field(
-            arabic ? "العرض cm" : "Largeur cm", true);
-        EditText quantity = field(
-            arabic ? "الكمية" : "Quantité", true);
+        ArrayList<Piece> cutPieces = new ArrayList<>();
+        TextView list = text("Aucune pièce ajoutée", 16);
+        layout.addView(list);
 
-        list.addView(length);
-        list.addView(width);
-        list.addView(quantity);
+        layout.addView(button("Ajouter à la liste", () -> {
+            try {
+                double l = number(length);
+                double w = number(width);
+                int q = Integer.parseInt(quantity.getText().toString().trim());
 
-        items.add(new EditText[]{
-            length, width, quantity
-        });
-    };
-
-    addPiece.run();
-
-    layout.addView(button(
-        arabic ? "+ إضافة قطعة" : "+ Ajouter une pièce",
-        addPiece
-    ));
-
-    TextView output = text("", 19);
-
-    layout.addView(button(
-        arabic ? "احسب المساحة" : "Calculer la surface",
-        () -> {
-            double total = 0;
-            int count = 0;
-
-            for (EditText[] item : items) {
-                try {
-                    double l = Double.parseDouble(
-                        item[0].getText().toString().replace(',', '.'));
-                    double w = Double.parseDouble(
-                        item[1].getText().toString().replace(',', '.'));
-                    int q = Integer.parseInt(
-                        item[2].getText().toString());
-
-                    if (l <= 0 || w <= 0 || q <= 0) {
-                        output.setText("Valeurs invalides");
-                        return;
-                    }
-
-                    total += l * w * q / 10000.0;
-                    count += q;
-
-                } catch (Exception e) {
-                    output.setText(
-                        arabic ? "أكمل جميع الخانات" :
-                        "Remplissez tous les champs");
+                if (l <= 0 || w <= 0 || q <= 0) {
+                    list.setText("Valeurs invalides.");
                     return;
                 }
-double totalWithWaste = total * 1.10;
 
-output.setText(
-    (arabic ? "مجموع القطع: " : "Nombre total de pièces : ") + count +
-    "\n" +
-    (arabic ? "المساحة بدون هدر: " : "Surface sans perte : ") +
-    String.format("%.3f m²", total) +
-    "\n" +
-    (arabic ? "هدر 10%: " : "Perte 10% : ") +
-    String.format("%.3f m²", total * 0.10) +
-    "\n" +
-    (arabic ? "المساحة مع الهدر: " : "Surface avec perte : ") +
-    String.format("%.3f m²", totalWithWaste)
-);
-        }
-    ));
+                cutPieces.add(new Piece(l, w, q));
 
-    layout.addView(output);
-}
+                if (cutPieces.size() == 1) {
+                    list.setText("");
+                }
+
+                list.append("\n" + l + " x " + w + " cm - Quantité : " + q);
+
+                length.setText("");
+                width.setText("");
+                quantity.setText("");
+
+            } catch (Exception e) {
+                list.setText("Remplissez correctement les champs.");
+            }
+        }));
+
+        TextView output = text("", 18);
+
+        layout.addView(button("Calculer la surface", () -> {
+            if (cutPieces.isEmpty()) {
+                output.setText("Ajoutez des pièces avant le calcul.");
+                return;
+            }
+
+            double total = 0;
+            int totalPieces = 0;
+
+            for (Piece p : cutPieces) {
+                total += p.length * p.width * p.quantity;
+                totalPieces += p.quantity;
+            }
+
+            double totalWithWaste = total * 1.10;
+
+            output.setText(
+                    "Nombre total de pièces : " + totalPieces + "\n" +
+                    "Surface nette : " +
+                    String.format(Locale.US, "%.3f", total / 10000) + " m²\n" +
+                    "Perte estimée : 10 %\n" +
+                    "Surface avec perte : " +
+                    String.format(Locale.US, "%.3f", totalWithWaste / 10000) + " m²"
+            );
+        }));
+
+        layout.addView(output);
+    }
 }
