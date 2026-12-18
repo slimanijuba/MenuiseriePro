@@ -91,8 +91,7 @@ public class MainActivity extends Activity {
 
         layout.addView(button(
             arabic ? "قائمة التقطيع" : "Liste de débit",
-            () -> Toast.makeText(this, "Bientôt",
-                Toast.LENGTH_SHORT).show()
+            () -> showCutList()
         ));
 
         layout.addView(button(
@@ -357,6 +356,94 @@ void showPrimaryCut() {
                 "Reste : ") +
                 String.format("%.1f cm", remaining) +
                 "\n183 cm largeur fixe"
+            );
+        }
+    ));
+
+    layout.addView(output);
+}
+void showCutList() {
+    prepare(arabic ? "قائمة التقطيع" : "Liste de débit");
+
+    layout.addView(button(
+        arabic ? "العودة" : "Retour",
+        () -> showHome()
+    ));
+
+    layout.addView(text(
+        arabic ? "أبعاد القطع بالسنتيمتر" :
+        "Dimensions des pièces en cm", 20));
+
+    LinearLayout list = new LinearLayout(this);
+    list.setOrientation(1);
+    layout.addView(list);
+
+    ArrayList<EditText[]> items = new ArrayList<>();
+
+    Runnable addPiece = () -> {
+        EditText length = field(
+            arabic ? "الطول cm" : "Longueur cm", true);
+        EditText width = field(
+            arabic ? "العرض cm" : "Largeur cm", true);
+        EditText quantity = field(
+            arabic ? "الكمية" : "Quantité", true);
+
+        list.addView(length);
+        list.addView(width);
+        list.addView(quantity);
+
+        items.add(new EditText[]{
+            length, width, quantity
+        });
+    };
+
+    addPiece.run();
+
+    layout.addView(button(
+        arabic ? "+ إضافة قطعة" : "+ Ajouter une pièce",
+        addPiece
+    ));
+
+    TextView output = text("", 19);
+
+    layout.addView(button(
+        arabic ? "احسب المساحة" : "Calculer la surface",
+        () -> {
+            double total = 0;
+            int count = 0;
+
+            for (EditText[] item : items) {
+                try {
+                    double l = Double.parseDouble(
+                        item[0].getText().toString().replace(',', '.'));
+                    double w = Double.parseDouble(
+                        item[1].getText().toString().replace(',', '.'));
+                    int q = Integer.parseInt(
+                        item[2].getText().toString());
+
+                    if (l <= 0 || w <= 0 || q <= 0) {
+                        output.setText("Valeurs invalides");
+                        return;
+                    }
+
+                    total += l * w * q / 10000.0;
+                    count += q;
+
+                } catch (Exception e) {
+                    output.setText(
+                        arabic ? "أكمل جميع الخانات" :
+                        "Remplissez tous les champs");
+                    return;
+                }
+            }
+
+            output.setText(
+                (arabic ? "مجموع القطع: " :
+                "Nombre total de pièces : ") + count +
+                "\n" +
+                (arabic ? "المساحة الإجمالية: " :
+                "Surface totale : ") +
+                String.format("%.3f m²", total)
             );
         }
     ));
